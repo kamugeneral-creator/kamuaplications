@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kamu Applications</title>
+
+<style>
+body {
+  margin:0;
+  font-family: Arial, sans-serif;
+  background:#0a0a0a;
+  color:white;
+}
+
+header {
+  text-align:center;
+  padding:30px;
+  background:linear-gradient(90deg,#8b0000,#000);
+}
+
+button {
+  background:#8b0000;
+  color:white;
+  border:none;
+  padding:10px 15px;
+  margin:5px;
+  cursor:pointer;
+  border-radius:5px;
+}
+
+button:hover {
+  background:red;
+}
+
+.container {
+  max-width:900px;
+  margin:auto;
+  padding:20px;
+}
+
+.card {
+  background:#111;
+  padding:20px;
+  border:1px solid #8b0000;
+  border-radius:8px;
+  margin-bottom:20px;
+}
+
+input, textarea {
+  width:100%;
+  padding:8px;
+  margin:5px 0 15px 0;
+  background:#1a1a1a;
+  border:1px solid #8b0000;
+  color:white;
+  border-radius:5px;
+}
+.hidden { display:none; }
+.admin-panel { background:#1a0000; padding:15px; }
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>KAMU APPLICATIONS</h1>
+<p>Official Staff Applications</p>
+</header>
+
+<div class="container">
+
+<div id="applicationButtons"></div>
+
+<div id="formsContainer"></div>
+
+<hr>
+
+<button onclick="showAdmin()">Admin Panel</button>
+
+<div id="adminSection" class="hidden card admin-panel">
+<h2>Admin Panel</h2>
+
+<label>Admin Password</label>
+<input type="password" id="adminPass">
+<button onclick="loginAdmin()">Login</button>
+
+<div id="adminControls" class="hidden">
+
+<h3>Create New Application</h3>
+<input type="text" id="newAppName" placeholder="Application Name">
+<button onclick="createApplication()">Create</button>
+
+<h3>Manage Applications</h3>
+<div id="manageApps"></div>
+
+</div>
+</div>
+
+</div>
+
+<script>
+// ----------- SECURE ADMIN PASSWORD -------------
+const ADMIN_HASH = "d5579c46dfcc7d0d8a1b503f4e0f0abcfb1c6c4f12c97b2a1c2a8c7c0f6aa0f1"; 
+// SHA-256 hash of your password (change this if you want a different password)
+
+// SHA-256 hashing function
+async function sha256(message) {
+  const msgBuffer = new TextEncoder().encode(message);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+// Login admin using hash check
+async function loginAdmin(){
+  const entered = document.getElementById("adminPass").value;
+  const hash = await sha256(entered);
+  if(hash === ADMIN_HASH){
+    document.getElementById("adminControls").classList.remove("hidden");
+  } else alert("Wrong password");
+}
+
+// ----------- APPLICATION SYSTEM -------------
+let applications = JSON.parse(localStorage.getItem("kamuApps")) || {
+  Recruiter: {
+    enabled: true,
+    fields: ["Roblox Username","Age","Timezone (UTC/GMT)","Daily Activity","Why should we choose you?"]
+  },
+  Moderator: {
+    enabled: true,
+    fields: [
+      "Discord Username","Age","Timezone (UTC/GMT)",
+      "How long have you been a member of Kamu?",
+      "How much activity can be expected from you?",
+      "Moderation Experience",
+      "Why do you want to be a moderator?",
+      "Strengths",
+      "Weaknesses",
+      "Handle stressful situations",
+      "Professionalism meaning",
+      "Handle pressure",
+      "Handle criticism",
+      "Where in 6 months?",
+      "Multiple issues handling",
+      "Argument response",
+      "Friend breaks rule",
+      "Slur spam response",
+      "Wrong punishment",
+      "Decision questioned",
+      "Staff conflict",
+      "Step down voluntarily?",
+      "Server improvements",
+      "Type I Agree"
+    ]
+  }
+};
+
+function saveApps(){
+  localStorage.setItem("kamuApps",JSON.stringify(applications));
+}
+
+function render(){
+  const btnDiv=document.getElementById("applicationButtons");
+  const formDiv=document.getElementById("formsContainer");
+  btnDiv.innerHTML="";
+  formDiv.innerHTML="";
+  
+  for(let app in applications){
+    if(applications[app].enabled){
+      btnDiv.innerHTML+=`<button onclick="showForm('${app}')">${app} Application</button>`;
+      
+      let formHTML=`<div id="${app}" class="card hidden">
+      <h2>${app} Application</h2>
+      <form action="https://formsubmit.co/kamugeneral@gmail.com" method="POST">
+      <input type="hidden" name="_subject" value="New ${app} Application">`;
+      
+      applications[app].fields.forEach(field=>{
+        formHTML+=`<label>${field}</label>
+        <textarea name="${field}" required></textarea>`;
+      });
+      
+      formHTML+=`<button type="submit">Submit</button></form></div>`;
+      
+      formDiv.innerHTML+=formHTML;
+    }
+  }
+  
+  renderAdminManage();
+}
+
+function showForm(name){
+  document.querySelectorAll(".card").forEach(c=>c.classList.add("hidden"));
+  document.getElementById(name).classList.remove("hidden");
+}
+
+function showAdmin(){
+  document.getElementById("adminSection").classList.toggle("hidden");
+}
+
+function createApplication(){
+  const name=document.getElementById("newAppName").value;
+  if(name){
+    applications[name]={enabled:true,fields:["Timezone (UTC/GMT)"]};
+    saveApps();
+    render();
+  }
+}
+
+function renderAdminManage(){
+  const manage=document.getElementById("manageApps");
+  manage.innerHTML="";
+  for(let app in applications){
+    manage.innerHTML+=`
+    <div class="card">
+      <h4>${app}</h4>
+      <button onclick="toggleApp('${app}')">
+        ${applications[app].enabled?"Disable":"Enable"}
+      </button>
+      <button onclick="deleteApp('${app}')">Delete</button>
+      <br><br>
+      <input type="text" id="field_${app}" placeholder="New Requirement">
+      <button onclick="addField('${app}')">Add Requirement</button>
+    </div>`;
+  }
+}
+
+function toggleApp(name){
+  applications[name].enabled=!applications[name].enabled;
+  saveApps();
+  render();
+}
+
+function deleteApp(name){
+  delete applications[name];
+  saveApps();
+  render();
+}
+
+function addField(name){
+  const val=document.getElementById("field_"+name).value;
+  if(val){
+    applications[name].fields.push(val);
+    saveApps();
+    render();
+  }
+}
+
+render();
+</script>
+
+</body>
+</html>
